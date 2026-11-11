@@ -803,5 +803,22 @@ $("#useGodList").addEventListener("click",event=>{
   refreshUseGodRows();
 });
 $('[name="castTime"]').addEventListener("change",updateCalendarPreview);
-$('[name="castCode"]').addEventListener("input",event=>{event.target.value=event.target.value.replace(/[^6789]/g,"").slice(0,6);});
+const castCodeInput=$('[name="castCode"]'),randomCastDetail=$("#randomCastDetail");
+castCodeInput.addEventListener("input",event=>{event.target.value=event.target.value.replace(/[^6789]/g,"").slice(0,6);randomCastDetail.hidden=true;});
+$("#randomCastBtn").addEventListener("click",()=>{
+  const randomBytes=new Uint8Array(18);
+  crypto.getRandomValues(randomBytes);
+  const values=[],details=[],names=["初爻","二爻","三爻","四爻","五爻","上爻"];
+  for(let line=0;line<6;line+=1){
+    const coins=[0,1,2].map(offset=>(randomBytes[line*3+offset]&1)===1);
+    const yangCount=coins.filter(Boolean).length,value=6+yangCount;
+    values.push(value);
+    details.push(`${names[line]} ${value}（${yangCount}陽、${3-yangCount}陰）`);
+  }
+  castCodeInput.value=values.join("");
+  castCodeInput.dispatchEvent(new Event("input",{bubbles:true}));
+  randomCastDetail.textContent=`擲卦結果：${details.join("；")}。順序為初爻到上爻。`;
+  randomCastDetail.hidden=false;
+  showToast(`已隨機擲出：${values.join("")}`);
+});
 if(password)login(password).catch(()=>sessionStorage.removeItem("teacherPassword"));
