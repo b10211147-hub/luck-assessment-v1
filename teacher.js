@@ -572,17 +572,6 @@ function monthReadingFor(result,segment,target){
   if(row.moving&&row.changedNaJia?.branch===segment.branch){labels.push("化神值月");texts.push("變爻地支在此月當值，可留意變化落實");}
   return {label:labels.join("・"),text:texts.join("；")+"。"};
 }
-function renderYearTimeline(result){
-  const card=$("#yearlyTimelineCard"),enabled=result.input.readingMode==="六爻流月推演"||result.input.readingMode==="流年推演";
-  card.hidden=!enabled;
-  if(!enabled)return;
-  const target=mainTimingTarget(result),segments=flowMonthSegments(result);
-  $("#yearlyTimeline").innerHTML=`<div class="year-timeline">${segments.map(segment=>{
-    const reading=monthReadingFor(result,segment,target),state=segment.offset<0?"past":segment.offset===0?"current":"future";
-    const title=segment.offset<0?`前${Math.abs(segment.offset)}月`:segment.offset===0?"起卦當月":`後${segment.offset}月`;
-    return `<section class="month-card ${state}"><h4>${title}・${segment.branch}月</h4><small>${segment.start}～${segment.end}</small><b>${reading.label}</b><p>${reading.text}</p></section>`;
-  }).join("")}</div><p class="reading-note">前3個節氣月供驗卦，起卦當月與後續12個節氣月供趨勢觀察；流月提示不等於單獨定吉凶。</p>`;
-}
 function annualReadingFor(result,segment,target){
   if(!target)return {label:"未指定主用神",text:"請先設定第一順位用神。"};
   const row=target.row,labels=[],texts=[];
@@ -597,11 +586,82 @@ function annualReadingFor(result,segment,target){
   if(row.moving&&row.changedNaJia?.branch===segment.branch){labels.push("化神值年");texts.push("變爻地支在此年當值，可留意變化落實");}
   return {label:labels.join("・"),text:texts.join("；")+"。"};
 }
-function renderAnnualTimeline(result){
-  const card=$("#annualTimelineCard"),enabled=result.input.readingMode==="六爻流年推演";
-  card.hidden=!enabled;if(!enabled)return;
-  const target=mainTimingTarget(result),segments=annualSegments(result,13);
-  $("#annualTimeline").innerHTML=`<div class="year-timeline">${segments.map(segment=>{const reading=annualReadingFor(result,segment,target);return `<section class="month-card ${segment.offset===0?"current":"future"}"><h4>${segment.offset===0?"起卦流年":`後${segment.offset}年`}・${segment.ganZhi}</h4><small>${segment.start}～${segment.end}</small><b>${reading.label}</b><p>${reading.text}</p></section>`;}).join("")}</div><p class="reading-note">本區是六爻太歲流年：從起卦流年到未來12年，只延伸本卦主用神、動變與太歲關係，不是八字大運或八字流年。</p>`;
+function monthlyTimelineEntries(result) {
+  if (result.timelines?.monthly?.length) return result.timelines.monthly;
+  const target = mainTimingTarget(result);
+  return flowMonthSegments(result).map(segment => ({
+    ...segment,
+    ...monthReadingFor(result, segment, target)
+  }));
+}
+
+function annualTimelineEntries(result) {
+  if (result.timelines?.annual?.length) return result.timelines.annual;
+  const target = mainTimingTarget(result);
+  return annualSegments(result).map(segment => ({
+    ...segment,
+    ...annualReadingFor(result, segment, target)
+  }));
+}
+
+function caseTimelines(result) {
+  return {
+    monthly: monthlyTimelineEntries(result),
+    annual: annualTimelineEntries(result)
+  };
+}
+
+function showsMonthlyTimeline(result) {
+  return Boolean(result.timelines) ||
+    ["六爻流月推演", "流年推演"].includes(result.input.readingMode);
+}
+
+function showsAnnualTimeline(result) {
+  return Boolean(result.timelines) || result.input.readingMode === "六爻流年推演";
+}
+
+function renderTimeline(container, entries, titleFor, description) {
+  const grid = document.createElement("div");
+  grid.className = "year-timeline";
+  for (const entry of entries) {
+    const card = document.createElement("section");
+    const state = entry.offset < 0 ? "past" : entry.offset === 0 ? "current" : "future";
+    card.className = `month-card ${state}`;
+    const title = document.createElement("h4");
+    const dates = document.createElement("small");
+    const label = document.createElement("b");
+    const reading = document.createElement("p");
+    title.textContent = titleFor(entry);
+    dates.textContent = `${entry.start}～${entry.end}`;
+    label.textContent = entry.label;
+    reading.textContent = entry.text;
+    card.append(title, dates, label, reading);
+    grid.append(card);
+  }
+  const note = document.createElement("p");
+  note.className = "reading-note";
+  note.textContent = description;
+  container.replaceChildren(grid, note);
+}
+
+function renderTimelines(result) {
+  const showMonthly = showsMonthlyTimeline(result);
+  const showAnnual = showsAnnualTimeline(result);
+  $("#monthlyTimelineCard").hidden = !showMonthly;
+  $("#annualTimelineCard").hidden = !showAnnual;
+  if (showMonthly) {
+    renderTimeline($("#monthlyTimeline"), monthlyTimelineEntries(result), entry => {
+      const period = entry.offset < 0 ? `前${Math.abs(entry.offset)}月` :
+        entry.offset === 0 ? "起卦當月" : `後${entry.offset}月`;
+      return `${period}・${entry.branch}月`;
+    }, "流月以起卦當月為基準，收錄前3個節氣月與後12個節氣月。");
+  }
+  if (showAnnual) {
+    renderTimeline($("#annualTimeline"), annualTimelineEntries(result), entry => {
+      const period = entry.offset === 0 ? "起卦流年" : `後${entry.offset}年`;
+      return `${period}・${entry.ganZhi}年`;
+    }, "流年從起卦當年起列至後12年，依本卦主用神、動變與太歲的關係判讀。");
+  }
 }
 function elementRelationText(a,b,aName,bName){
   if(!a||!b)return "五行關係未取得";
@@ -672,11 +732,12 @@ function calculate(data) {
   rows.forEach(row=>{row.fushen=hidden.filter(item=>item.position===row.position);});
   return {input:data,values,hex,changedHex,palace,rows,hidden};
 }
-function renderResult(result) {
+function renderResult(result, { fromHistory = false } = {}) {
   result.hidden ||= [];
   result.rows.forEach(row=>{row.changeTags ||= [];row.fushen ||= [];row.strength=strengthFor(row.element,result.input.monthBranch);});
   result.input.useGods=getUseGods(result.input);
   result.input.useGod=result.input.useGods[0]||"";
+  if (fromHistory) result.timelines = caseTimelines(result);
   currentResult=result;
   $("#resultView").hidden=false;
   $("#mainHexagram").textContent=result.hex.name;
@@ -698,8 +759,7 @@ function renderResult(result) {
   $("#timingAnalysis").innerHTML=primaryTarget&&primaryTiming
     ? `<div class="timing-list"><section class="timing-card"><h4>第一優先・${primaryTiming.title}</h4><p>主用神 ${primaryTarget.useGod}：${primaryTarget.row.stem}${primaryTarget.row.branch}${primaryTarget.row.element}${primaryTarget.row.moving?"・動爻":""}</p><ol><li>${primaryTiming.html}</li></ol></section></div><p class="reading-note">只顯示目前條件下的第一優先應期，其餘順位不列出；日期是候選，不是保證發生日期。</p>`
     : "<p>請先指定至少一個用神，系統才能依用神地支計算值日、值月與出空。</p>";
-  renderYearTimeline(result);
-  renderAnnualTimeline(result);
+  renderTimelines(result);
   $("#lineJudgmentGuide").innerHTML=`<div class="line-judgment-list">${[...result.rows].reverse().map(row=>{
     const items=allJudgments(result,row);
     return `<section><h4>${row.position}爻・${row.relative}${row.stem}${row.branch}${row.element}${row.shiYing?`・${row.shiYing}`:""}</h4>${items.length?items.map(item=>`<p><b>${item.label}</b>：${item.text}</p>`).join(""):"<p>目前未見明顯月日、合沖或空亡標記。</p>"}</section>`;
@@ -719,11 +779,14 @@ function resultText(result) {
   lines.push("","【逐爻判別白話】",...[...result.rows].reverse().flatMap(row=>allJudgments(result,row).map(item=>`${row.position}爻 ${item.label}：${item.text}`)),...harmonyFindings(result).map(item=>`${item.label}：${item.text}`));
   const primaryTarget=mainTimingTarget(result);
   if(primaryTarget){const primary=primaryTimingForTarget(result,primaryTarget);lines.push("","【第一優先應期】",`${primary.title}：${primary.html.replace(/<[^>]+>/g,"")}`);}
-  if(result.input.readingMode==="六爻流月推演"||result.input.readingMode==="流年推演"){
-    const target=primaryTarget;
-    lines.push("","【流年流月】",...flowMonthSegments(result).map(segment=>{const reading=monthReadingFor(result,segment,target);return `${segment.branch}月 ${segment.start}～${segment.end}｜${reading.label}：${reading.text}`;}));
+  if (showsMonthlyTimeline(result)) {
+    lines.push("", "【六爻流月】", ...monthlyTimelineEntries(result).map(entry =>
+      `${entry.branch}月 ${entry.start}～${entry.end}｜${entry.label}：${entry.text}`));
   }
-  if(result.input.readingMode==="六爻流年推演")lines.push("","【六爻流年・太歲】",...annualSegments(result,13).map(segment=>{const reading=annualReadingFor(result,segment,primaryTarget);return `${segment.ganZhi}年 ${segment.start}～${segment.end}｜${reading.label}：${reading.text}`;}));
+  if (showsAnnualTimeline(result)) {
+    lines.push("", "【六爻流年・太歲】", ...annualTimelineEntries(result).map(entry =>
+      `${entry.ganZhi}年 ${entry.start}～${entry.end}｜${entry.label}：${entry.text}`));
+  }
   lines.push("",`老師筆記：${result.input.notes||"無"}`);
   return lines.join("\n");
 }
@@ -749,7 +812,13 @@ async function downloadResultPdf(){
 }
 function renderCases(cases) {
   $("#caseList").innerHTML=cases.length?cases.map(c=>`<article class="case-card"><div><h3>${c.question}</h3><p>${c.clientName||"未填姓名"}・${c.hexagramName} → ${c.changedHexagramName}・${new Date(c.createdAt).toLocaleString("zh-TW")}</p></div><button class="ghost" data-case="${c.id}">開啟排盤</button></article>`).join(""):'<div class="empty">尚未儲存任何案例</div>';
-  document.querySelectorAll("[data-case]").forEach(btn=>btn.addEventListener("click",()=>{const item=cases.find(c=>c.id===btn.dataset.case);renderResult(item.data);document.querySelector('[data-panel="castingPanel"]').click();}));
+  document.querySelectorAll("[data-case]").forEach(button => {
+    button.addEventListener("click", () => {
+      const item = cases.find(entry => entry.id === button.dataset.case);
+      document.querySelector('[data-panel="castingPanel"]').click();
+      renderResult(item.data, { fromHistory: true });
+    });
+  });
 }
 async function fetchCases() {
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
@@ -784,7 +853,38 @@ document.querySelectorAll(".tool-tabs button").forEach(btn=>btn.addEventListener
 $("#castingForm").addEventListener("submit",e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget));data.useGods=selectedUseGods();data.useGod=data.useGods[0]||"";try{renderResult(calculate(data));}catch(error){showToast(error.message||"排盤資料有誤");}});
 $("#copyBtn").addEventListener("click",async()=>{await navigator.clipboard.writeText(resultText(currentResult));showToast("排盤已複製");});
 $("#pdfBtn").addEventListener("click",downloadResultPdf);
-$("#saveBtn").addEventListener("click",async()=>{if(!currentResult)return;const res=await fetch(`${API_BASE}/api/teacher/cases`,{method:"POST",headers:authHeaders(),body:JSON.stringify({question:currentResult.input.question,clientName:currentResult.input.clientName,hexagramName:currentResult.hex.name,changedHexagramName:currentResult.changedHex.name,data:currentResult})});const body=await res.json();if(!res.ok)return showToast(body.error||"儲存失敗");showToast(`案例已儲存：${body.id}`);await loadCases();});
+$("#saveBtn").addEventListener("click", async event => {
+  const result = currentResult;
+  const button = event.currentTarget;
+  if (!result || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "儲存中…";
+  try {
+    const timelines = caseTimelines(result);
+    const response = await fetch(`${API_BASE}/api/teacher/cases`, {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        question: result.input.question,
+        clientName: result.input.clientName,
+        hexagramName: result.hex.name,
+        changedHexagramName: result.changedHex.name,
+        data: { ...result, timelines }
+      })
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(body?.error || "儲存失敗，請稍後再試");
+    showToast("案例已儲存，含流月與流年");
+    result.timelines = timelines;
+    if (currentResult === result) renderTimelines(result);
+    if (!$("#historyPanel").hidden) loadCases().catch(error => showToast(error.message));
+  } catch (error) {
+    showToast(error instanceof TypeError ? "儲存失敗，請確認網路後再試" : error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "儲存案例";
+  }
+});
 setupInputs();
 addUseGod("妻財");
 $("#addUseGodBtn").addEventListener("click",()=>addUseGod());
