@@ -53,7 +53,7 @@ const positionMeanings = [
   "居於核心位置，影響力較強，宜看能否得時得位。",
   "事情發展至末段，重點在收尾、轉向或避免過度。"
 ];
-const holdingTopicOrder=["一般／其他","財運","工作事業","感情婚姻","健康疾病","考試學業","官司訴訟","出行","失物","家宅"];
+const holdingTopicOrder=["一般／其他","財運","工作事業","感情婚姻","健康疾病","人際貴人","考試學業","官司訴訟","出行","失物","家宅"];
 const holdingBaseMeanings={
   妻財:"妻財持世，表示求占者把重心放在金錢、資源、成果、交易或實際關係上。它不一定直接等於有財或有伴侶，仍要看旺衰與生剋。",
   官鬼:"官鬼持世，表示責任、職位、壓力、規範、疾病或憂患落在自己身上。問事業可成為權責，問健康與官非則要提高警覺。",
@@ -79,6 +79,7 @@ const holdingTopicMeanings={
     官司訴訟:"爭點可能與金錢、賠償、財產或和解條件有關。財旺可談資源，財弱則須防成本壓力，並另看父母證據與官鬼。",
     出行:"行程多為求財、工作、採買或會見實際對象。財旺受生較有收穫；休囚空破則防花費超支、交易落空。",
     失物:"失物多與財物本身、交易場所、女性或日常用品有關。持世表示本人仍緊抓此事；能否找回須看財爻是否空破、入墓及應期。",
+    人際貴人:"關係重點是資源與互惠。遇到合作先確認分工與利益分配，別只看對方口頭承諾。",
     家宅:"關注家庭收支、物資、女性家人或居住成本。財旺可改善生活資源；受剋空破則防支出、物品損耗或現實壓力。"
   },
   官鬼:{
@@ -91,6 +92,7 @@ const holdingTopicMeanings={
     官司訴訟:"官鬼持世表示本人被官非、規範或責任纏住，是重要警訊。旺動受生時壓力明顯；休囚受制、逢空則可能減輕，但仍須看父母證據。",
     出行:"可能為公務、責任或不得不走，也要注意規章、交通風險與身心壓力。官鬼旺動受剋沖時不宜勉強。",
     失物:"要留意被藏、被拿、受管制或因疏忽造成的損失。官鬼持世也可能只是本人過度擔心，仍應以財爻及線索爻定位。",
+    人際貴人:"人際互動重視權責與界線。留意主管、制度的要求，也看是否有人願意協調。",
     家宅:"家中可能有壓力、病憂、修繕、規範或不安因素。官鬼旺動宜查明實際來源；受子孫制或休囚則較易處理。"
   },
   父母:{
@@ -103,6 +105,7 @@ const holdingTopicMeanings={
     官司訴訟:"證據、契約、文件與法條是勝負關鍵。父母旺實有利提出依據；空破受剋則防證據不足、程序錯誤或文書失效。",
     出行:"要注意證件、票券、交通工具、住宿與長輩安排。父母旺相利行程規劃；空破則務必重查文件與交通資訊。",
     失物:"線索多與文件、書籍、衣物、車輛、房間或收納處有關。父母持世表示應從既有紀錄與固定位置回查。",
+    人際貴人:"長輩、前輩與書面資訊是觀察重點。有人提供建議時，確認哪些幫助真正能落實。",
     家宅:"父母直接關聯房屋、土地、長輩與居住保護。旺相多主基礎尚穩；空破受沖則留意修繕、契約及長輩狀況。"
   },
   兄弟:{
@@ -115,6 +118,7 @@ const holdingTopicMeanings={
     官司訴訟:"雙方爭執、利益分配與同夥關係突出。兄弟旺動往往衝突難退，宜防口舌與共同成本擴大。",
     出行:"多與朋友、同事或團體同行有關。旺相可互助，但須先談妥費用與責任；受沖剋則防臨時拆夥。",
     失物:"可能經過多人之手、放在共用空間，或被同輩移動。兄弟旺動時先問同行者與同事，不宜只靠自己回想。",
+    人際貴人:"朋友、同事與同業的互動較明顯。留意彼此是互助、競爭，還是對分配有不同期待。",
     家宅:"家庭成員、手足、室友或共有資源是重點。旺動容易因分配與立場爭執；得合生則可共同處理家務。"
   },
   子孫:{
@@ -127,6 +131,7 @@ const holdingTopicMeanings={
     官司訴訟:"子孫能制官鬼，常有減壓、和解或脫離官非之意。旺相發動較有利化解；空破受制則解決力量不足。",
     出行:"心情與行程通常較輕鬆，也有遊樂、晚輩或休閒目的。旺相多利平安；受沖剋時防玩樂過度或臨時變動。",
     失物:"可能在休閒、兒童、寵物、娛樂或隨手放置處。子孫旺動表示可透過新線索找到，但仍要看財爻是否可回。",
+    人際貴人:"適合透過興趣、作品與交流認識新朋友。留意彼此能否持續互相支持。",
     家宅:"家中晚輩、寵物、休閒空間與和樂氣氛突出。旺相有助化解家宅不安；過旺則可能疏於規矩或支出在享樂。"
   }
 };
@@ -691,12 +696,6 @@ function renderTimelines(result) {
     }, "流年從起卦當年起列至後12年，依本卦主用神、動變與太歲的關係判讀。");
   }
 }
-function wealthTarget(result) {
-  const { topic } = result.input;
-  if (topic !== "財運" && ((topic && topic !== "一般／其他") || getUseGods(result.input)[0] !== "妻財")) return null;
-  return preferredLine(result, timingCandidates(result, "妻財"));
-}
-
 function wealthReading(branch, row, unit) {
   const relation = periodRelation(branch, row);
   switch (relation) {
@@ -716,80 +715,6 @@ function wealthReading(branch, row, unit) {
     default:
       return { tone: "caution", label: "財勢偏弱", text: "留意未收款項與日常開銷。" };
   }
-}
-
-function wealthYears(result, row) {
-  const firstYear = new Date(result.input.castTime).getFullYear();
-  return Array.from({ length: 13 }, (_, offset) => {
-    const year = firstYear + offset;
-    // 以國曆年列出整年月份，流年干支取當年立春後的太歲。
-    const { ganZhi, branch } = yearGanZhiForDate(new Date(year, 6, 1));
-    return { year, title: `${year}・${ganZhi}年`, ...wealthReading(branch, row, "年") };
-  });
-}
-
-function wealthMonths(year, row) {
-  const months = [];
-  const segments = monthSegmentsBetween(new Date(year, 0, 1), new Date(year, 11, 31));
-  for (const { branch, start, end } of segments) {
-    const reading = wealthReading(branch, row, "月");
-    const previous = months[months.length - 1];
-    if (previous && previous.label === reading.label && previous.text === reading.text) {
-      previous.end = end;
-    } else {
-      months.push({ start, end, ...reading });
-    }
-  }
-  const shortDate = date => date.split("/").slice(1).map(Number).join("/");
-  return months.map(entry => ({ ...entry, title: `${shortDate(entry.start)}～${shortDate(entry.end)}` }));
-}
-
-function wealthLine(entry, tag) {
-  const line = document.createElement(tag);
-  line.className = `wealth-line wealth-${entry.tone}`;
-  const title = document.createElement("strong");
-  const badge = document.createElement("b");
-  const note = document.createElement("span");
-  title.textContent = entry.title;
-  badge.textContent = entry.label;
-  note.textContent = entry.text;
-  line.append(title, badge, note);
-  return line;
-}
-
-function renderWealthAnalysis(result) {
-  const row = wealthTarget(result);
-  const panel = $("#wealthAnalysis"), list = $("#wealthYears");
-  list.replaceChildren();
-  panel.hidden = !row;
-  if (!row) return;
-  const type = !result.rows.includes(row) ? "伏神" : row.moving ? "動" : "靜";
-  const basis = `妻財${row.branch}${row.element}・第 ${row.position} 爻（${type}）`;
-  $("#wealthBasis").textContent = `${basis}｜點年份看國曆 1～12 月。流年取立春後的太歲，月份依節氣。僅供卦象參考。`;
-  for (const entry of wealthYears(result, row)) {
-    const details = document.createElement("details");
-    details.name = "wealth-year";
-    details.dataset.year = entry.year;
-    details.append(wealthLine(entry, "summary"));
-    details.addEventListener("toggle", () => {
-      if (!details.open || details.children.length > 1) return;
-      const months = document.createElement("div");
-      months.className = "wealth-months";
-      for (const month of wealthMonths(entry.year, row)) months.append(wealthLine(month, "div"));
-      details.append(months);
-    });
-    list.append(details);
-  }
-}
-
-function wealthText(result) {
-  const row = wealthTarget(result);
-  if (!row) return [];
-  const selected = Number($("#wealthYears details[open]")?.dataset.year);
-  const format = entry => `${entry.title}｜${entry.label}：${entry.text}`;
-  const lines = ["", `【六爻財運・妻財${row.branch}${row.element}】`, ...wealthYears(result, row).map(format)];
-  if (selected) lines.push("", `【${selected} 年財運・流月】`, ...wealthMonths(selected, row).map(format));
-  return lines;
 }
 
 function elementRelationText(a,b,aName,bName){
@@ -835,6 +760,12 @@ function setupInputs() {
   $('[name="castTime"]').value = now.toISOString().slice(0,16);
   updateCalendarPreview();
 }
+function hiddenLines(rows, palace) {
+  const visibleRelatives=new Set(rows.map(row=>row.relative));
+  const pureLines=(trigramBits[palace.palace]+trigramBits[palace.palace]).split("").map(Number);
+  const pureNaJia=getNaJia(pureLines);
+  return pureNaJia.map((item,i)=>({...item,position:i+1,relative:relativeFor(item.element,palace.element)})).filter(item=>!visibleRelatives.has(item.relative));
+}
 function calculate(data) {
   const calendar = calendarFromSolar(data.castTime);
   if (!calendar) throw new Error("無法換算起卦時間");
@@ -854,16 +785,13 @@ function calculate(data) {
     changeTags:values[i]===6||values[i]===9 ? changeTags(najia[i],changedNajia[i]) : [],
     lineTitle:`${i===0?"初":i===5?"上":lineLabels[i]}${yang?"九":"六"}`
   }));
-  const visibleRelatives=new Set(rows.map(row=>row.relative));
-  const pureLines=(trigramBits[palace.palace]+trigramBits[palace.palace]).split("").map(Number);
-  const pureNaJia=getNaJia(pureLines);
-  const hidden=pureNaJia.map((item,i)=>({...item,position:i+1,relative:relativeFor(item.element,palace.element)})).filter(item=>!visibleRelatives.has(item.relative));
+  const hidden=hiddenLines(rows,palace);
   rows.forEach(row=>{row.fushen=hidden.filter(item=>item.position===row.position);});
   return {input:data,values,hex,changedHex,palace,rows,hidden};
 }
 function renderResult(result, { fromHistory = false } = {}) {
-  result.hidden ||= [];
-  result.rows.forEach(row=>{row.changeTags ||= [];row.fushen ||= [];row.strength=strengthFor(row.element,result.input.monthBranch);});
+  result.hidden ||= hiddenLines(result.rows, result.palace);
+  result.rows.forEach(row=>{row.changeTags ||= [];row.fushen ||= result.hidden.filter(item=>item.position===row.position);row.strength=strengthFor(row.element,result.input.monthBranch);});
   result.input.useGods=getUseGods(result.input);
   result.input.useGod=result.input.useGods[0]||"";
   if (fromHistory) result.timelines = caseTimelines(result);
@@ -879,7 +807,7 @@ function renderResult(result, { fromHistory = false } = {}) {
     <td><span class="yao"><i class="${row.yang?"yang":"yin"}"></i>${row.moving?`<b class="move">${row.value===9?"○":"×"}</b>`:""}</span></td>
     <td>${row.moving?`${row.changedNaJia.stem}${row.changedNaJia.branch}${row.changedNaJia.element}・${row.changedYang?"陽":"陰"}${row.changeTags.length?`<br><b>${row.changeTags.join("・")}</b>`:""}`:"—"}</td>
     <td>${row.fushen.length?row.fushen.map(f=>`伏：${f.relative}${f.stem}${f.branch}${f.element}<br>飛：${row.relative}${row.stem}${row.branch}${row.element}`).join("<br>"):"—"}</td></tr>`).join("");
-  renderWealthAnalysis(result);
+  renderFortuneAnalysis(result);
   $("#useGodAnalysis").innerHTML=useGods.length
     ? `<ol class="reading-list">${useGods.map((god,index)=>`<li><strong>${god}${index===0?"（主要）":""}</strong>：${useGodDetails(result,god)}</li>`).join("")}</ol>`
     : "<p>尚未指定用神。請依占問類別與實際取象，由老師選定後再看旺衰、生剋與動變。</p>";
@@ -909,7 +837,7 @@ function resultText(result) {
   lines.push("","【逐爻判別白話】",...[...result.rows].reverse().flatMap(row=>allJudgments(result,row).map(item=>`${row.position}爻 ${item.label}：${item.text}`)),...harmonyFindings(result).map(item=>`${item.label}：${item.text}`));
   const primaryTarget=mainTimingTarget(result);
   if(primaryTarget){const primary=primaryTimingForTarget(result,primaryTarget);lines.push("","【第一優先應期】",`${primary.title}：${primary.html.replace(/<[^>]+>/g,"")}`);}
-  lines.push(...wealthText(result));
+  lines.push(...fortuneText(result));
   if (showsMonthlyTimeline(result)) {
     lines.push("", "【六爻流月】", ...monthlyTimelineEntries(result).map(entry =>
       `${entry.branch}月 ${entry.start}～${entry.end}｜${entry.label}：${entry.text}`));

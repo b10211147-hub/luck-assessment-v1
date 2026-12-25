@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#183c32">
   <title>奉母宮｜老師六爻工具</title>
   <link rel="stylesheet" href="teacher.css?v=20260728-1">
-  <link rel="stylesheet" href="teacher-calendar.css?v=20261225-1">
+  <link rel="stylesheet" href="teacher-calendar.css?v=20261225-3">
   <style>
     html, body, .table-wrap, input, select, textarea {
       touch-action: pan-x pan-y;
@@ -89,7 +89,7 @@
             <label>起卦時間<input name="castTime" type="datetime-local" required></label>
             <label>占問類別<select name="topic">
               <option>一般／其他</option><option>財運</option><option>工作事業</option><option>感情婚姻</option>
-              <option>健康疾病</option><option>考試學業</option><option>官司訴訟</option><option>出行</option>
+              <option>健康疾病</option><option>人際貴人</option><option>考試學業</option><option>官司訴訟</option><option>出行</option>
               <option>失物</option><option>家宅</option>
             </select></label>
             <label>應期條件<select name="timingRule">
@@ -133,9 +133,13 @@
           </div>
           <div class="analysis-grid">
             <article id="wealthAnalysis" class="wide wealth-analysis" hidden>
-              <h3>六爻財運</h3>
+              <h3>六爻運勢・流年與流月</h3>
+              <div id="fortuneTopics" role="group" aria-label="選擇運勢分類"></div>
+              <p id="fortuneGuide"></p>
               <p id="wealthBasis"></p>
+              <div id="fortuneSummary"></div>
               <div id="wealthYears"></div>
+              <p class="fortune-foot">流年取立春後的太歲，展開年份看國曆 1～12 月，依節氣分段。各項為同一卦的觀察角度，僅供參考。</p>
             </article>
             <article><h3>用神提示</h3><div id="useGodAnalysis"></div></article>
             <article class="wide"><h3>六親持世・分類判讀</h3><div id="holdingShiAnalysis"></div></article>
@@ -161,6 +165,7 @@
   <script src="assets/lunar.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="teacher.js?v=20261225-2"></script>
+  <script src="teacher-fortune.js?v=20261225-3"></script>
+  <script src="teacher.js?v=20261225-3"></script>
 </body>
 </html>
