@@ -481,16 +481,16 @@ function firstOutOfVoid(start,targetBranch){
   }
   return null;
 }
-function timingTargets(result){
-  return getUseGods(result.input).flatMap((useGod,index)=>{
-    const visible=result.rows.filter(row=>row.relative===useGod);
-    const source=visible.length?visible:result.hidden.filter(row=>row.relative===useGod).map(row=>({...row,moving:false,changedNaJia:null}));
-    return source.map(row=>({useGod,order:index+1,row}));
-  }).filter((target,index,all)=>all.findIndex(item=>item.useGod===target.useGod&&item.row.branch===target.row.branch)===index);
-}
-function mainTimingTarget(result){
-  const candidates=timingTargets(result).filter(target=>target.order===1);
-  return candidates.find(target=>target.row.moving)||candidates.find(target=>(result.input.voidBranches||"").includes(target.row.branch))||candidates[0]||null;
+function mainTimingTarget(result, useGod = getUseGods(result.input)[0]) {
+  if (!useGod) return null;
+  const visible = result.rows.filter(row => row.relative === useGod);
+  const candidates = visible.length ? visible : result.hidden
+    .filter(row => row.relative === useGod)
+    .map(row => ({ ...row, moving: false, changedNaJia: null }));
+  const row = candidates.find(item => item.moving)
+    || candidates.find(item => (result.input.voidBranches || "").includes(item.branch))
+    || candidates[0];
+  return row ? { useGod, order: 1, row } : null;
 }
 function timingForTarget(result,target){
   const start=new Date(result.input.castTime);
@@ -547,41 +547,57 @@ function annualPrimaryTimingForTarget(result,target){
   const first=[combine,clash].filter(Boolean).sort((a,b)=>a.start.localeCompare(b.start))[0];
   return first===combine?manual.combine():manual.clash();
 }
-function flowMonthSegments(result){
-  const center=new Date(result.input.castTime),start=addDays(center,-150),end=addDays(center,430),segments=[];
+function monthSegmentsBetween(start, end) {
+  const segments = [];
   for(let date=new Date(start);date<=end;date=addDays(date,1)){
     const branch=calendarFromSolar(dateInputText(date))?.monthBranch;
     const last=segments[segments.length-1];
     if(!last||last.branch!==branch)segments.push({branch,start:dateText(date),end:dateText(date)});
     else last.end=dateText(date);
   }
+  return segments;
+}
+function flowMonthSegments(result){
+  const center=new Date(result.input.castTime);
+  const segments=monthSegmentsBetween(addDays(center,-150),addDays(center,430));
   const centerText=dateText(center),currentIndex=segments.findIndex(segment=>segment.start<=centerText&&segment.end>=centerText);
   return segments.slice(Math.max(0,currentIndex-3),currentIndex+13).map((segment,index)=>({...segment,offset:index-Math.min(3,currentIndex)}));
 }
+function periodRelation(branch, row) {
+  const element = branchElement[branch];
+  if (branch === row.branch) return "value";
+  if (branch === clashBranch[row.branch]) return "clash";
+  if (branch === combineBranch[row.branch]) return "combine";
+  if (element === row.element) return "same";
+  if (elementGenerates[element] === row.element) return "support";
+  if (elementControls[element] === row.element) return "control";
+  if (elementGenerates[row.element] === element) return "drain";
+  return "effort";
+}
 function monthReadingFor(result,segment,target){
   if(!target)return {label:"未指定主用神",text:"請先設定第一順位用神。"};
-  const row=target.row,labels=[],texts=[];
-  if(segment.branch===row.branch){labels.push("主用神值月");texts.push("主用神當令，這個月是最直接的觀察月份");}
-  else if(clashBranch[row.branch]===segment.branch){labels.push("月沖／月破");texts.push("月令沖主用神，事情容易出現變動或壓力");}
-  else if(combineBranch[row.branch]===segment.branch){labels.push("月合");texts.push("月令合主用神，容易出現連結、合作或牽絆");}
-  else if(branchElement[segment.branch]===row.element){labels.push("得令同氣");texts.push("五行同氣，主用神力量偏旺");}
-  else if(elementGenerates[branchElement[segment.branch]]===row.element){labels.push("月生用神");texts.push("月令生扶主用神，整體較有助力");}
-  else if(elementControls[branchElement[segment.branch]]===row.element){labels.push("月剋用神");texts.push("月令克制主用神，推進時較有壓力");}
-  else if(elementGenerates[row.element]===branchElement[segment.branch]){labels.push("用神泄氣");texts.push("主用神生月令，力量容易向外耗散");}
+  const row=target.row,relation=periodRelation(segment.branch,row),labels=[],texts=[];
+  if(relation==="value"){labels.push("主用神值月");texts.push("主用神當令，這個月是最直接的觀察月份");}
+  else if(relation==="clash"){labels.push("月沖／月破");texts.push("月令沖主用神，事情容易出現變動或壓力");}
+  else if(relation==="combine"){labels.push("月合");texts.push("月令合主用神，容易出現連結、合作或牽絆");}
+  else if(relation==="same"){labels.push("得令同氣");texts.push("五行同氣，主用神力量偏旺");}
+  else if(relation==="support"){labels.push("月生用神");texts.push("月令生扶主用神，整體較有助力");}
+  else if(relation==="control"){labels.push("月剋用神");texts.push("月令克制主用神，推進時較有壓力");}
+  else if(relation==="drain"){labels.push("用神泄氣");texts.push("主用神生月令，力量容易向外耗散");}
   else {labels.push("用神剋月");texts.push("主用神克月令，需要主動付出力量掌控局面");}
   if(row.moving&&row.changedNaJia?.branch===segment.branch){labels.push("化神值月");texts.push("變爻地支在此月當值，可留意變化落實");}
   return {label:labels.join("・"),text:texts.join("；")+"。"};
 }
 function annualReadingFor(result,segment,target){
   if(!target)return {label:"未指定主用神",text:"請先設定第一順位用神。"};
-  const row=target.row,labels=[],texts=[];
-  if(segment.branch===row.branch){labels.push("太歲值用神");texts.push("主用神值年，是長期應期的重要觀察年");if((result.input.voidBranches||"").includes(row.branch)){labels.push("太歲填實");texts.push("起卦時的空亡地支在此年得到填實");}}
-  else if(clashBranch[row.branch]===segment.branch){labels.push("太歲沖用神");texts.push("流年太歲沖主用神，容易出現明顯變動或壓力");}
-  else if(combineBranch[row.branch]===segment.branch){labels.push("太歲合用神");texts.push("流年太歲合主用神，容易出現合作、結合或牽絆");}
-  else if(branchElement[segment.branch]===row.element){labels.push("太歲同氣");texts.push("太歲五行與主用神同氣，主用神力量偏旺");}
-  else if(elementGenerates[branchElement[segment.branch]]===row.element){labels.push("太歲生用神");texts.push("流年太歲生扶主用神，長期環境較有助力");}
-  else if(elementControls[branchElement[segment.branch]]===row.element){labels.push("太歲剋用神");texts.push("流年太歲克制主用神，這一年壓力較明顯");}
-  else if(elementGenerates[row.element]===branchElement[segment.branch]){labels.push("用神生太歲");texts.push("主用神力量向流年環境輸出，較容易耗力");}
+  const row=target.row,relation=periodRelation(segment.branch,row),labels=[],texts=[];
+  if(relation==="value"){labels.push("太歲值用神");texts.push("主用神值年，是長期應期的重要觀察年");if((result.input.voidBranches||"").includes(row.branch)){labels.push("太歲填實");texts.push("起卦時的空亡地支在此年得到填實");}}
+  else if(relation==="clash"){labels.push("太歲沖用神");texts.push("流年太歲沖主用神，容易出現明顯變動或壓力");}
+  else if(relation==="combine"){labels.push("太歲合用神");texts.push("流年太歲合主用神，容易出現合作、結合或牽絆");}
+  else if(relation==="same"){labels.push("太歲同氣");texts.push("太歲五行與主用神同氣，主用神力量偏旺");}
+  else if(relation==="support"){labels.push("太歲生用神");texts.push("流年太歲生扶主用神，長期環境較有助力");}
+  else if(relation==="control"){labels.push("太歲剋用神");texts.push("流年太歲克制主用神，這一年壓力較明顯");}
+  else if(relation==="drain"){labels.push("用神生太歲");texts.push("主用神力量向流年環境輸出，較容易耗力");}
   else {labels.push("用神剋太歲");texts.push("主用神對流年形成制約，需要主動掌握局面");}
   if(row.moving&&row.changedNaJia?.branch===segment.branch){labels.push("化神值年");texts.push("變爻地支在此年當值，可留意變化落實");}
   return {label:labels.join("・"),text:texts.join("；")+"。"};
@@ -663,6 +679,107 @@ function renderTimelines(result) {
     }, "流年從起卦當年起列至後12年，依本卦主用神、動變與太歲的關係判讀。");
   }
 }
+function wealthTarget(result) {
+  const { topic } = result.input;
+  if (topic !== "財運" && ((topic && topic !== "一般／其他") || getUseGods(result.input)[0] !== "妻財")) return null;
+  return mainTimingTarget(result, "妻財")?.row || null;
+}
+
+function wealthReading(branch, row, unit) {
+  const relation = periodRelation(branch, row);
+  switch (relation) {
+    case "value":
+      return { tone: "income", label: "最利進財", text: `${branch}${unit}值財，留意成交與入帳。` };
+    case "clash":
+      return { tone: "loss", label: "最要防破財", text: `${row.branch}${branch}沖，留意突發支出。` };
+    case "combine":
+      return { tone: "deal", label: "合作機會", text: `${row.branch}${branch}合，先談好分潤與付款條件。` };
+    case "same":
+    case "support":
+      return { tone: "income", label: "進財較順", text: "財爻有生扶，留意收入與回款。" };
+    case "control":
+      return { tone: "caution", label: "收款壓力", text: "留意付款延遲與成本增加。" };
+    case "drain":
+      return { tone: "caution", label: "留意耗財", text: "營收增加時，留意成本吃掉利潤。" };
+    default:
+      return { tone: "caution", label: "財勢偏弱", text: "留意未收款項與日常開銷。" };
+  }
+}
+
+function wealthYears(result, row) {
+  const firstYear = new Date(result.input.castTime).getFullYear();
+  return Array.from({ length: 13 }, (_, offset) => {
+    const year = firstYear + offset;
+    // 以國曆年列出整年月份，流年干支取當年立春後的太歲。
+    const { ganZhi, branch } = yearGanZhiForDate(new Date(year, 6, 1));
+    return { year, title: `${year}・${ganZhi}年`, ...wealthReading(branch, row, "年") };
+  });
+}
+
+function wealthMonths(year, row) {
+  const months = [];
+  const segments = monthSegmentsBetween(new Date(year, 0, 1), new Date(year, 11, 31));
+  for (const { branch, start, end } of segments) {
+    const reading = wealthReading(branch, row, "月");
+    const previous = months[months.length - 1];
+    if (previous && previous.label === reading.label && previous.text === reading.text) {
+      previous.end = end;
+    } else {
+      months.push({ start, end, ...reading });
+    }
+  }
+  const shortDate = date => date.split("/").slice(1).map(Number).join("/");
+  return months.map(entry => ({ ...entry, title: `${shortDate(entry.start)}～${shortDate(entry.end)}` }));
+}
+
+function wealthLine(entry, tag) {
+  const line = document.createElement(tag);
+  line.className = `wealth-line wealth-${entry.tone}`;
+  const title = document.createElement("strong");
+  const badge = document.createElement("b");
+  const note = document.createElement("span");
+  title.textContent = entry.title;
+  badge.textContent = entry.label;
+  note.textContent = entry.text;
+  line.append(title, badge, note);
+  return line;
+}
+
+function renderWealthAnalysis(result) {
+  const row = wealthTarget(result);
+  const panel = $("#wealthAnalysis"), list = $("#wealthYears");
+  list.replaceChildren();
+  panel.hidden = !row;
+  if (!row) return;
+  const type = !result.rows.includes(row) ? "伏神" : row.moving ? "動" : "靜";
+  const basis = `妻財${row.branch}${row.element}・第 ${row.position} 爻（${type}）`;
+  $("#wealthBasis").textContent = `${basis}｜點年份看國曆 1～12 月。流年取立春後的太歲，月份依節氣。僅供卦象參考。`;
+  for (const entry of wealthYears(result, row)) {
+    const details = document.createElement("details");
+    details.name = "wealth-year";
+    details.dataset.year = entry.year;
+    details.append(wealthLine(entry, "summary"));
+    details.addEventListener("toggle", () => {
+      if (!details.open || details.children.length > 1) return;
+      const months = document.createElement("div");
+      months.className = "wealth-months";
+      for (const month of wealthMonths(entry.year, row)) months.append(wealthLine(month, "div"));
+      details.append(months);
+    });
+    list.append(details);
+  }
+}
+
+function wealthText(result) {
+  const row = wealthTarget(result);
+  if (!row) return [];
+  const selected = Number($("#wealthYears details[open]")?.dataset.year);
+  const format = entry => `${entry.title}｜${entry.label}：${entry.text}`;
+  const lines = ["", `【六爻財運・妻財${row.branch}${row.element}】`, ...wealthYears(result, row).map(format)];
+  if (selected) lines.push("", `【${selected} 年財運・流月】`, ...wealthMonths(selected, row).map(format));
+  return lines;
+}
+
 function elementRelationText(a,b,aName,bName){
   if(!a||!b)return "五行關係未取得";
   if(a.element===b.element)return `${aName}與${bName}五行同氣，彼此力量容易連動`;
@@ -750,6 +867,7 @@ function renderResult(result, { fromHistory = false } = {}) {
     <td><span class="yao"><i class="${row.yang?"yang":"yin"}"></i>${row.moving?`<b class="move">${row.value===9?"○":"×"}</b>`:""}</span></td>
     <td>${row.moving?`${row.changedNaJia.stem}${row.changedNaJia.branch}${row.changedNaJia.element}・${row.changedYang?"陽":"陰"}${row.changeTags.length?`<br><b>${row.changeTags.join("・")}</b>`:""}`:"—"}</td>
     <td>${row.fushen.length?row.fushen.map(f=>`伏：${f.relative}${f.stem}${f.branch}${f.element}<br>飛：${row.relative}${row.stem}${row.branch}${row.element}`).join("<br>"):"—"}</td></tr>`).join("");
+  renderWealthAnalysis(result);
   $("#useGodAnalysis").innerHTML=useGods.length
     ? `<ol class="reading-list">${useGods.map((god,index)=>`<li><strong>${god}${index===0?"（主要）":""}</strong>：${useGodDetails(result,god)}</li>`).join("")}</ol>`
     : "<p>尚未指定用神。請依占問類別與實際取象，由老師選定後再看旺衰、生剋與動變。</p>";
@@ -779,6 +897,7 @@ function resultText(result) {
   lines.push("","【逐爻判別白話】",...[...result.rows].reverse().flatMap(row=>allJudgments(result,row).map(item=>`${row.position}爻 ${item.label}：${item.text}`)),...harmonyFindings(result).map(item=>`${item.label}：${item.text}`));
   const primaryTarget=mainTimingTarget(result);
   if(primaryTarget){const primary=primaryTimingForTarget(result,primaryTarget);lines.push("","【第一優先應期】",`${primary.title}：${primary.html.replace(/<[^>]+>/g,"")}`);}
+  lines.push(...wealthText(result));
   if (showsMonthlyTimeline(result)) {
     lines.push("", "【六爻流月】", ...monthlyTimelineEntries(result).map(entry =>
       `${entry.branch}月 ${entry.start}～${entry.end}｜${entry.label}：${entry.text}`));
