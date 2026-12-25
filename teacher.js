@@ -481,15 +481,27 @@ function firstOutOfVoid(start,targetBranch){
   }
   return null;
 }
-function mainTimingTarget(result, useGod = getUseGods(result.input)[0]) {
-  if (!useGod) return null;
+function timingCandidates(result, useGod) {
   const visible = result.rows.filter(row => row.relative === useGod);
-  const candidates = visible.length ? visible : result.hidden
+  return visible.length ? visible : result.hidden
     .filter(row => row.relative === useGod)
     .map(row => ({ ...row, moving: false, changedNaJia: null }));
-  const row = candidates.find(item => item.moving)
-    || candidates.find(item => (result.input.voidBranches || "").includes(item.branch))
-    || candidates[0];
+}
+
+function preferredLine(result, candidates) {
+  return candidates.find(row => row.moving)
+    || candidates.find(row => (result.input.voidBranches || "").includes(row.branch))
+    || candidates[0] || null;
+}
+
+function mainTimingTarget(result) {
+  const useGod = getUseGods(result.input)[0];
+  if (!useGod) return null;
+  // Preserve the existing timing rule: keep the first line of each branch.
+  const candidates = timingCandidates(result, useGod);
+  const unique = candidates.filter((row, index) =>
+    candidates.findIndex(item => item.branch === row.branch) === index);
+  const row = preferredLine(result, unique);
   return row ? { useGod, order: 1, row } : null;
 }
 function timingForTarget(result,target){
@@ -682,7 +694,7 @@ function renderTimelines(result) {
 function wealthTarget(result) {
   const { topic } = result.input;
   if (topic !== "財運" && ((topic && topic !== "一般／其他") || getUseGods(result.input)[0] !== "妻財")) return null;
-  return mainTimingTarget(result, "妻財")?.row || null;
+  return preferredLine(result, timingCandidates(result, "妻財"));
 }
 
 function wealthReading(branch, row, unit) {

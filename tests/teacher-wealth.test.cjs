@@ -87,3 +87,10 @@ test("財運獨立取妻財，可讀伏神，其他占問不沿用舊財運", ()
   assert.equal(select("#wealthAnalysis").hidden, true);
   assert.equal(select("#wealthYears").children.length, 0);
 });
+
+test("同一地支重複時，原應期取第一爻位，財運標明動爻", () => {
+  const result = cast({ castCode: "888879" });
+  assert.equal(teacher.mainTimingTarget(result).row.position, 3);
+  assert.equal(teacher.wealthTarget(result).position, 6);
+  assert.equal(teacher.wealthTarget(result).branch, "卯");
+});
